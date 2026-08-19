@@ -1,0 +1,15 @@
+{
+  "packageName": "better-sqlite3-sqlcipher",
+  "packageVersion": "13.0.3-sqlcipher.4.17.0",
+  "betterSqlite3Version": "13.0.3",
+  "sqlcipherVersion": "4.17.0",
+  "opensslVersion": "3.5.7",
+  "electronVersion": "42.9.3",
+  "nodeVersion": "24.18.1",
+  "nodeGypVersion": "10.3.1",
+  "nodeAddonApiVersion": "8.9.2",
+  "perlVersion": "5.42.2.1",
+  "napiVersion": 10,
+  "platform": "win32",
+  "arch": "x64"
+}

@@ -1,0 +1,58 @@
+[CmdletBinding()]
+param()
+
+. (Join-Path $PSScriptRoot 'Common.ps1')
+
+$root = Get-RepoRoot
+$versions = Get-Versions
+$build = Join-Path $root 'build'
+$dist = Join-Path $root 'dist'
+$appDir = Join-Path $build 'electron-smoke-app'
+$report = Join-Path $root 'artifacts\electron-smoke-report.json'
+$tgz = Get-ChildItem -LiteralPath $dist -Filter '*.tgz' | Select-Object -First 1
+if (-not $tgz) { throw 'Package tgz is missing. Run Package-Windows.ps1 first.' }
+
+Remove-Item -LiteralPath $appDir -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force -Path $appDir | Out-Null
+@{
+    name = 'sqlcipher-electron-smoke'
+    version = '1.0.0'
+    private = $true
+    main = 'main.js'
+} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $appDir 'package.json') -Encoding utf8
+Copy-Item -LiteralPath (Join-Path $root 'test\electron-smoke\main.js') -Destination (Join-Path $appDir 'main.js')
+
+$nodeHome = Join-Path $build "tools\node-v$($versions.nodeVersion)-win-x64"
+$npm = Join-Path $nodeHome 'npm.cmd'
+$env:Path = "$nodeHome;$env:Path"
+Invoke-Checked -FilePath $npm -WorkingDirectory $appDir -ArgumentList @(
+    'install', $tgz.FullName, '--offline', '--ignore-scripts', '--no-audit', '--no-fund', '--package-lock=false'
+)
+
+$electron = Join-Path $build "tools\electron-v$($versions.electronVersion)-win32-x64\electron.exe"
+if (-not (Test-Path -LiteralPath $electron)) { throw 'Offline Electron runtime is missing.' }
+$env:SQLCIPHER_TEST_REPORT = $report
+$env:ELECTRON_DISABLE_SECURITY_WARNINGS = 'true'
+Remove-Item -LiteralPath $report -Force -ErrorAction SilentlyContinue
+$stdout = Join-Path $root 'artifacts\electron-stdout.log'
+$stderr = Join-Path $root 'artifacts\electron-stderr.log'
+Remove-Item -LiteralPath $stdout, $stderr -Force -ErrorAction SilentlyContinue
+$previousRunAsNode = [Environment]::GetEnvironmentVariable('ELECTRON_RUN_AS_NODE', 'Process')
+[Environment]::SetEnvironmentVariable('ELECTRON_RUN_AS_NODE', $null, 'Process')
+try {
+    Write-Host "> $electron $appDir"
+    $process = Start-Process -FilePath $electron -ArgumentList @("`"$appDir`"") -WorkingDirectory $appDir -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr -Wait -PassThru
+}
+finally {
+    [Environment]::SetEnvironmentVariable('ELECTRON_RUN_AS_NODE', $previousRunAsNode, 'Process')
+}
+if ($process.ExitCode -ne 0) {
+    $details = if (Test-Path -LiteralPath $stderr) { Get-Content -LiteralPath $stderr -Raw } else { '' }
+    throw "Electron smoke test exited with code $($process.ExitCode). $details"
+}
+if (-not (Test-Path -LiteralPath $report)) { throw 'Electron smoke test did not produce its report.' }
+$result = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
+if (-not $result.ok -or $result.electron -ne $versions.electronVersion -or $result.cipherProvider -ne 'openssl') {
+    throw 'Electron smoke test report contains unexpected values.'
+}
+Write-Host (Get-Content -LiteralPath $report -Raw)

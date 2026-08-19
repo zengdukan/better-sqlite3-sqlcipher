@@ -1,0 +1,32 @@
+﻿{
+    "schemaVersion":  1,
+    "generatedAtUtc":  "2026-08-19T04:49:57.3386302Z",
+    "electronVersion":  "42.9.3",
+    "nodeVersion":  "24.18.1",
+    "files":  [
+                  {
+                      "name":  "electron-headers-v42.9.3.tar.gz",
+                      "sha256":  "899a19f5c6b69dc124a83ff473b18a39b6c8f8c703ca2810e3986adf9a69ec08"
+                  },
+                  {
+                      "name":  "electron-node-v42.9.3-win-x64.lib",
+                      "sha256":  "790af72b16459418d562dc078ac71f657ac44a01ab81115d2cb9555e7c9703c9"
+                  },
+                  {
+                      "name":  "electron-v42.9.3-win32-x64.zip",
+                      "sha256":  "51b68cd32c09b6de4f468a8c2a19dddf765d450e3af13a32e790c7a7fb4aeddf"
+                  },
+                  {
+                      "name":  "node-v24.18.1-win-x64.zip",
+                      "sha256":  "ec56b84a7551893ab2324ebdfdc4ab974a63b4781162600b68a1293cc3e53765"
+                  },
+                  {
+                      "name":  "strawberry-perl-5.42.2.1-64bit-portable.zip",
+                      "sha256":  "32d83be90cf04b807cfb9477482bc36302cdee6f5b04cf57e81adecbd8f07898"
+                  },
+                  {
+                      "name":  "npm-tools-node-gyp-10.3.1.zip",
+                      "sha256":  "edcee800543a70fac9c3f223e04934109621a57e631e228dcd2ad29cee1ab389"
+                  }
+              ]
+}
