@@ -56,5 +56,5 @@ Tag builds exercise `npm publish --dry-run --tag electron42`; they do not publis
 
 - `dist/*.tgz`: five-platform npm package
 - `dist/SHA256SUMS`: package digest
-- `artifacts/BUILD-MANIFEST.json`: aggregate build manifest
+- `artifacts/BUILD-MANIFEST.json`: aggregate build manifest with per-target smoke-test and native-dependency verification results
 - Per-target Actions artifacts: native binary, build manifest, dependency report, Electron smoke report and logs
