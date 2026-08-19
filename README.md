@@ -42,7 +42,7 @@ Review `config/offline-inputs.json`, `third_party/offline/manifest.json`, and th
 
 Each native test verifies encrypted database operations, invalid keys, rekey, FTS5, JSON, backup behavior, SQLCipher/OpenSSL versions, Electron/Node/N-API versions, and the exact platform architecture. Dependency reports also reject dynamic OpenSSL; Linux additionally rejects dynamic libstdc++/libgcc and GLIBC symbols newer than 2.31.
 
-Electron 42.9.3's embedded Node startup-snapshot path aborts on the GitHub `windows-2022` runner before application code starts. For the Windows smoke test only, CI enables Electron's supported browser-specific V8 snapshot fuse and supplies a byte-identical copy of the locked runtime's stock snapshot, which forces Node to bootstrap from source. This test-only runtime is not packaged; the addon, Electron version, Node version, and ABI remain unchanged.
+Electron 42.9.3 aborts during browser startup on the GitHub `windows-2022` runner before application code starts. For the Windows smoke test only, CI runs the test script through that Electron binary with `ELECTRON_RUN_AS_NODE=1`. The package does not use Electron browser APIs, and the test still executes in Electron 42.9.3's embedded Node while verifying its Electron, Node, N-API, platform and architecture versions together with the complete SQLCipher test suite. macOS and Linux continue to run as normal Electron applications.
 
 The workflow runs for relevant pull requests and pushes, manual dispatches, and version tags. A release tag must be:
 

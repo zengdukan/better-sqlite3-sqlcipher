@@ -1,6 +1,7 @@
 'use strict';
 
-const { app } = require('electron');
+const runAsNode = process.env.SQLCIPHER_TEST_RUN_AS_NODE === 'true';
+const app = runAsNode ? null : require('electron').app;
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -89,11 +90,18 @@ async function run() {
 	fs.writeFileSync(process.env.SQLCIPHER_TEST_REPORT, JSON.stringify(report, null, 2));
 }
 
-app.whenReady().then(run).then(
-	() => app.quit(),
-	error => {
+if (app) {
+	app.whenReady().then(run).then(
+		() => app.quit(),
+		error => {
+			console.error(error && error.stack || error);
+			process.exitCode = 1;
+			app.quit();
+		},
+	);
+} else {
+	run().catch(error => {
 		console.error(error && error.stack || error);
 		process.exitCode = 1;
-		app.quit();
-	},
-);
+	});
+}

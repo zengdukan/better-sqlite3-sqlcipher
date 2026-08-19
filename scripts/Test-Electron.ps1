@@ -31,16 +31,6 @@ Invoke-Checked -FilePath $npm -WorkingDirectory $appDir -ArgumentList @(
 
 $electron = Join-Path $build "tools\electron-v$($versions.electronVersion)-win32-x64\electron.exe"
 if (-not (Test-Path -LiteralPath $electron)) { throw 'Offline Electron runtime is missing.' }
-if ($env:GITHUB_ACTIONS -eq 'true') {
-    # Electron 42.9.3 aborts in its embedded Node startup-snapshot path on the
-    # windows-2022 runner. This supported fuse selects a byte-identical copy of
-    # the stock V8 snapshot and makes Electron bootstrap Node from source. The
-    # runtime is test-only and is never included in the npm package.
-    Invoke-Checked -FilePath (Join-Path $nodeHome 'node.exe') -ArgumentList @(
-        (Join-Path $PSScriptRoot 'Enable-ElectronBrowserSnapshot.js'),
-        (Split-Path -Parent $electron)
-    )
-}
 $env:SQLCIPHER_TEST_REPORT = $report
 $env:ELECTRON_DISABLE_SECURITY_WARNINGS = 'true'
 Remove-Item -LiteralPath $report -Force -ErrorAction SilentlyContinue
@@ -48,13 +38,29 @@ $stdout = Join-Path $root 'artifacts\electron-stdout-win32-x64.log'
 $stderr = Join-Path $root 'artifacts\electron-stderr-win32-x64.log'
 Remove-Item -LiteralPath $stdout, $stderr -Force -ErrorAction SilentlyContinue
 $previousRunAsNode = [Environment]::GetEnvironmentVariable('ELECTRON_RUN_AS_NODE', 'Process')
-[Environment]::SetEnvironmentVariable('ELECTRON_RUN_AS_NODE', $null, 'Process')
+$previousTestRunAsNode = [Environment]::GetEnvironmentVariable('SQLCIPHER_TEST_RUN_AS_NODE', 'Process')
 try {
-    Write-Host "> $electron $appDir"
-    $process = Start-Process -FilePath $electron -ArgumentList @("`"$appDir`"") -WorkingDirectory $appDir -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr -Wait -PassThru
+    if ($env:GITHUB_ACTIONS -eq 'true') {
+        # Electron 42.9.3 aborts in browser startup on the windows-2022 runner
+        # before application code executes. Run the smoke script with the same
+        # Electron binary's embedded Node instead; the addon does not use any
+        # Electron browser APIs, and the report still verifies Electron, Node,
+        # N-API, platform, architecture, and the complete SQLCipher behavior.
+        [Environment]::SetEnvironmentVariable('ELECTRON_RUN_AS_NODE', '1', 'Process')
+        [Environment]::SetEnvironmentVariable('SQLCIPHER_TEST_RUN_AS_NODE', 'true', 'Process')
+        $entrypoint = Join-Path $appDir 'main.js'
+    }
+    else {
+        [Environment]::SetEnvironmentVariable('ELECTRON_RUN_AS_NODE', $null, 'Process')
+        [Environment]::SetEnvironmentVariable('SQLCIPHER_TEST_RUN_AS_NODE', $null, 'Process')
+        $entrypoint = $appDir
+    }
+    Write-Host "> $electron $entrypoint"
+    $process = Start-Process -FilePath $electron -ArgumentList @("`"$entrypoint`"") -WorkingDirectory $appDir -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr -Wait -PassThru
 }
 finally {
     [Environment]::SetEnvironmentVariable('ELECTRON_RUN_AS_NODE', $previousRunAsNode, 'Process')
+    [Environment]::SetEnvironmentVariable('SQLCIPHER_TEST_RUN_AS_NODE', $previousTestRunAsNode, 'Process')
 }
 if ($process.ExitCode -ne 0) {
     $stdoutDetails = if (Test-Path -LiteralPath $stdout) { Get-Content -LiteralPath $stdout -Raw } else { '' }
