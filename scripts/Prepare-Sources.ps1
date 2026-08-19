@@ -30,6 +30,7 @@ Remove-Item -LiteralPath $better, $sqlcipher, $openssl -Recurse -Force -ErrorAct
 
 Invoke-Checked -FilePath 'tar.exe' -ArgumentList @('-xf', (Join-Path $root "third_party\better-sqlite3-$($versions.betterSqlite3Version).tgz"), '-C', $src)
 Move-Item -LiteralPath (Join-Path $src 'package') -Destination $better
+Remove-Item -LiteralPath (Join-Path $better 'prebuilds') -Recurse -Force -ErrorAction SilentlyContinue
 Invoke-Checked -FilePath 'tar.exe' -ArgumentList @('-xf', (Join-Path $root "third_party\sqlcipher-$($versions.sqlcipherVersion).tar.gz"), '-C', $src)
 Move-Item -LiteralPath (Join-Path $src "sqlcipher-$($versions.sqlcipherVersion)") -Destination $sqlcipher
 Invoke-Checked -FilePath 'tar.exe' -ArgumentList @('-xf', (Join-Path $root "third_party\openssl-$($versions.opensslVersion).tar.gz"), '-C', $src)

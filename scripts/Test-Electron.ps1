@@ -47,8 +47,9 @@ finally {
     [Environment]::SetEnvironmentVariable('ELECTRON_RUN_AS_NODE', $previousRunAsNode, 'Process')
 }
 if ($process.ExitCode -ne 0) {
-    $details = if (Test-Path -LiteralPath $stderr) { Get-Content -LiteralPath $stderr -Raw } else { '' }
-    throw "Electron smoke test exited with code $($process.ExitCode). $details"
+    $stdoutDetails = if (Test-Path -LiteralPath $stdout) { Get-Content -LiteralPath $stdout -Raw } else { '' }
+    $stderrDetails = if (Test-Path -LiteralPath $stderr) { Get-Content -LiteralPath $stderr -Raw } else { '' }
+    throw "Electron smoke test exited with code $($process.ExitCode).`nstdout:`n$stdoutDetails`nstderr:`n$stderrDetails"
 }
 if (-not (Test-Path -LiteralPath $report)) { throw 'Electron smoke test did not produce its report.' }
 $result = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json

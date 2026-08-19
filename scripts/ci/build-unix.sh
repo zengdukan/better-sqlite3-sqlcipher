@@ -11,6 +11,7 @@ case "$target" in
 esac
 
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+export PERL5LIB="$repo/scripts/perl${PERL5LIB:+:$PERL5LIB}"
 versions="$repo/config/versions.json"
 electron_version=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["electronVersion"])' "$versions")
 node_version=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["nodeVersion"])' "$versions")
@@ -28,6 +29,7 @@ mkdir -p "$src" "$tools" "$repo/dist" "$repo/artifacts"
 
 tar -xf "$repo/third_party/better-sqlite3-$better_version.tgz" -C "$src"
 mv "$src/package" "$src/better-sqlite3"
+rm -rf "$src/better-sqlite3/prebuilds"
 tar -xf "$repo/third_party/sqlcipher-$sqlcipher_version.tar.gz" -C "$src"
 mv "$src/sqlcipher-$sqlcipher_version" "$src/sqlcipher"
 python3 "$repo/scripts/Normalize-LineEndings.py" "$src/sqlcipher"

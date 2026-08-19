@@ -90,9 +90,10 @@ async function run() {
 }
 
 app.whenReady().then(run).then(
-	() => app.exit(0),
+	() => app.quit(),
 	error => {
 		console.error(error && error.stack || error);
-		app.exit(1);
+		process.exitCode = 1;
+		app.quit();
 	},
 );

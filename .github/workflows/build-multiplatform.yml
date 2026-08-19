@@ -121,10 +121,11 @@ jobs:
           bash ./scripts/ci/test-unix.sh '${{ matrix.target }}'
 
       - name: Upload native binary and reports
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: native-${{ matrix.target }}
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30
           path: |
             build/src/better-sqlite3/prebuilds/${{ matrix.target }}.node

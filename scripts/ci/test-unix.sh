@@ -28,13 +28,26 @@ export ELECTRON_DISABLE_SECURITY_WARNINGS=true
 unset ELECTRON_RUN_AS_NODE || true
 
 electron_home="$repo/build/tools/electron-v$electron_version-$target"
+set +e
 if [[ $platform == darwin ]]; then
   electron="$electron_home/Electron.app/Contents/MacOS/Electron"
   "$electron" "$app" >"$stdout" 2>"$stderr"
+  electron_status=$?
 else
   electron="$electron_home/electron"
   chmod +x "$electron" "$electron_home/chrome-sandbox" || true
   xvfb-run -a "$electron" --no-sandbox "$app" >"$stdout" 2>"$stderr"
+  electron_status=$?
+fi
+set -e
+
+if (( electron_status != 0 )); then
+  echo "Electron smoke test failed with exit code $electron_status." >&2
+  echo "Electron stdout:" >&2
+  sed 's/^/  /' "$stdout" >&2
+  echo "Electron stderr:" >&2
+  sed 's/^/  /' "$stderr" >&2
+  exit "$electron_status"
 fi
 
 node "$repo/scripts/Validate-SmokeReport.js" "$versions" "$target" "$report"
