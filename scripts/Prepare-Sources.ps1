@@ -10,7 +10,7 @@ $src = Join-Path $build 'src'
 $tools = Join-Path $build 'tools'
 $offline = Join-Path $root 'third_party\offline'
 
-& (Join-Path $PSScriptRoot 'Verify-OfflineDependencies.ps1')
+& (Join-Path $PSScriptRoot 'Verify-OfflineDependencies.ps1') -Target 'win32-x64'
 if ($Clean) { Remove-Item -LiteralPath $build -Recurse -Force -ErrorAction SilentlyContinue }
 New-Item -ItemType Directory -Force -Path $src, $tools | Out-Null
 
@@ -40,16 +40,6 @@ Copy-Item -LiteralPath (Join-Path $root 'overlays\better-sqlite3\deps\common.gyp
 Copy-Item -LiteralPath (Join-Path $root 'overlays\better-sqlite3\deps\sqlite3.gyp') -Destination (Join-Path $better 'deps\sqlite3.gyp') -Force
 Copy-Item -LiteralPath (Join-Path $root 'overlays\better-sqlite3\lib\binding.js') -Destination (Join-Path $better 'lib\binding.js') -Force
 
-$packagePath = Join-Path $better 'package.json'
-$package = Get-Content -LiteralPath $packagePath -Raw | ConvertFrom-Json
-$package.name = $versions.packageName
-$package.version = $versions.packageVersion
-$package.description = 'better-sqlite3 with statically linked SQLCipher and OpenSSL for Electron'
-$package.dependencies = [ordered]@{}
-$package.devDependencies = [ordered]@{}
-$package.scripts = [ordered]@{}
-$package | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $packagePath -Encoding utf8
-
 $toolsHome = Join-Path $tools 'npm-tools'
 Remove-Item -LiteralPath $toolsHome -Recurse -Force -ErrorAction SilentlyContinue
 Expand-Archive -LiteralPath (Join-Path $offline "npm-tools-node-gyp-$($versions.nodeGypVersion).zip") -DestinationPath $toolsHome -Force
@@ -59,6 +49,12 @@ Copy-Item -LiteralPath (Join-Path $toolsHome 'node_modules\node-addon-api') -Des
 $nodeHome = Join-Path $tools "node-v$($versions.nodeVersion)-win-x64"
 Remove-Item -LiteralPath $nodeHome -Recurse -Force -ErrorAction SilentlyContinue
 Expand-Archive -LiteralPath (Join-Path $offline "node-v$($versions.nodeVersion)-win-x64.zip") -DestinationPath $tools -Force
+$nodeForConfig = Join-Path $tools "node-v$($versions.nodeVersion)-win-x64\node.exe"
+Invoke-Checked -FilePath $nodeForConfig -ArgumentList @(
+    (Join-Path $PSScriptRoot 'Configure-Package.js'),
+    $better,
+    (Join-Path $root 'config\versions.json')
+)
 
 $headers = Join-Path $tools "electron-v$($versions.electronVersion)-headers"
 Remove-Item -LiteralPath $headers -Recurse -Force -ErrorAction SilentlyContinue

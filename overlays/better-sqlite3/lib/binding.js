@@ -2,8 +2,13 @@
 const fs = require('fs');
 const path = require('path');
 
-const PREBUILD_PLATFORMS = ['win32'];
-const PREBUILD_ARCHS = ['x64'];
+const PREBUILD_TARGETS = new Set([
+	'win32-x64',
+	'darwin-x64',
+	'darwin-arm64',
+	'linux-x64',
+	'linux-arm64',
+]);
 let DEFAULT_ADDON;
 
 function getBinding(nativeBinding) {
@@ -22,13 +27,14 @@ function getBinding(nativeBinding) {
 	if (fs.existsSync(filename)) return DEFAULT_ADDON = require(filename);
 
 	throw new Error(
-		`No better-sqlite3-sqlcipher native binding is available for ${process.platform}-${process.arch}. ` +
-		'Version 13.0.3-sqlcipher.4.17.0 supports Electron 42.9.3 on win32-x64 only.'
+		`No @notera/sqlcipher native binding is available for ${process.platform}-${process.arch}. ` +
+		'Version 13.0.3-sqlcipher.4.17.0 supports Electron 42.9.3 on ' +
+		Array.from(PREBUILD_TARGETS).join(', ') + '.'
 	);
 }
 
 function getPrebuildPath() {
-	if (PREBUILD_PLATFORMS.includes(process.platform) && PREBUILD_ARCHS.includes(process.arch)) {
+	if (PREBUILD_TARGETS.has(`${process.platform}-${process.arch}`)) {
 		const filename = path.join(__dirname, '..', 'prebuilds', `${process.platform}-${process.arch}.node`);
 		if (fs.existsSync(filename)) return filename;
 	}
@@ -39,4 +45,3 @@ exports.getBinding = getBinding;
 exports.getPrebuildPath = getPrebuildPath;
 
 if (require.main === module) process.stdout.write(getPrebuildPath() ? '1' : '0');
-

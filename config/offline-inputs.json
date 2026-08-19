@@ -1,29 +1,90 @@
 {
+  "schemaVersion": 2,
   "files": [
     {
       "name": "electron-headers-v42.9.3.tar.gz",
       "url": "https://artifacts.electronjs.org/headers/dist/v42.9.3/node-v42.9.3-headers.tar.gz",
-      "sha256": "899a19f5c6b69dc124a83ff473b18a39b6c8f8c703ca2810e3986adf9a69ec08"
+      "sha256": "899a19f5c6b69dc124a83ff473b18a39b6c8f8c703ca2810e3986adf9a69ec08",
+      "targets": ["common"]
     },
     {
       "name": "electron-node-v42.9.3-win-x64.lib",
       "url": "https://artifacts.electronjs.org/headers/dist/v42.9.3/win-x64/node.lib",
-      "sha256": "790af72b16459418d562dc078ac71f657ac44a01ab81115d2cb9555e7c9703c9"
+      "sha256": "790af72b16459418d562dc078ac71f657ac44a01ab81115d2cb9555e7c9703c9",
+      "targets": ["win32-x64"]
     },
     {
       "name": "electron-v42.9.3-win32-x64.zip",
       "url": "https://github.com/electron/electron/releases/download/v42.9.3/electron-v42.9.3-win32-x64.zip",
-      "sha256": "51b68cd32c09b6de4f468a8c2a19dddf765d450e3af13a32e790c7a7fb4aeddf"
+      "sha256": "51b68cd32c09b6de4f468a8c2a19dddf765d450e3af13a32e790c7a7fb4aeddf",
+      "targets": ["win32-x64"]
     },
     {
       "name": "node-v24.18.1-win-x64.zip",
       "url": "https://nodejs.org/dist/v24.18.1/node-v24.18.1-win-x64.zip",
-      "sha256": "ec56b84a7551893ab2324ebdfdc4ab974a63b4781162600b68a1293cc3e53765"
+      "sha256": "ec56b84a7551893ab2324ebdfdc4ab974a63b4781162600b68a1293cc3e53765",
+      "targets": ["win32-x64"]
     },
     {
       "name": "strawberry-perl-5.42.2.1-64bit-portable.zip",
       "url": "https://github.com/StrawberryPerl/Perl-Dist-Strawberry/releases/download/SP_54221_64bit/strawberry-perl-5.42.2.1-64bit-portable.zip",
-      "sha256": "32d83be90cf04b807cfb9477482bc36302cdee6f5b04cf57e81adecbd8f07898"
+      "sha256": "32d83be90cf04b807cfb9477482bc36302cdee6f5b04cf57e81adecbd8f07898",
+      "targets": ["win32-x64"]
+    },
+    {
+      "name": "electron-v42.9.3-darwin-x64.zip",
+      "url": "https://github.com/electron/electron/releases/download/v42.9.3/electron-v42.9.3-darwin-x64.zip",
+      "sha256": "190b7e40410a0e00c4c9804a72e0e10491ba93c98a2a803023dd7af779cbc784",
+      "targets": ["darwin-x64"]
+    },
+    {
+      "name": "node-v24.18.1-darwin-x64.tar.gz",
+      "url": "https://nodejs.org/dist/v24.18.1/node-v24.18.1-darwin-x64.tar.gz",
+      "sha256": "6fb20fceacbb157c2f95825b80df4a454a0f6d81cdcd7bb81eeae9147e0e76ec",
+      "targets": ["darwin-x64"]
+    },
+    {
+      "name": "electron-v42.9.3-darwin-arm64.zip",
+      "url": "https://github.com/electron/electron/releases/download/v42.9.3/electron-v42.9.3-darwin-arm64.zip",
+      "sha256": "ea14213b15708bf571f4685772fb562a6469bcb9c49f4148077727d681e82e57",
+      "targets": ["darwin-arm64"]
+    },
+    {
+      "name": "node-v24.18.1-darwin-arm64.tar.gz",
+      "url": "https://nodejs.org/dist/v24.18.1/node-v24.18.1-darwin-arm64.tar.gz",
+      "sha256": "eb02f7fab96d3d67de40c5ec8566096fcb4c2026728787683ae5a97eb612b941",
+      "targets": ["darwin-arm64"]
+    },
+    {
+      "name": "electron-v42.9.3-linux-x64.zip",
+      "url": "https://github.com/electron/electron/releases/download/v42.9.3/electron-v42.9.3-linux-x64.zip",
+      "sha256": "46fc1cd5d70de57c372fbc0f36870c4c4d80b127a0d452d80bd577c5a7d39b7d",
+      "targets": ["linux-x64"]
+    },
+    {
+      "name": "node-v24.18.1-linux-x64.tar.gz",
+      "url": "https://nodejs.org/dist/v24.18.1/node-v24.18.1-linux-x64.tar.gz",
+      "sha256": "9f5eb6ac21845a66c493c91a253b1da32fd684e89e9b7202d4936982336be4ca",
+      "targets": ["linux-x64"]
+    },
+    {
+      "name": "electron-v42.9.3-linux-arm64.zip",
+      "url": "https://github.com/electron/electron/releases/download/v42.9.3/electron-v42.9.3-linux-arm64.zip",
+      "sha256": "1064e5cc5aa6490bb094b5e665cad4c8d520dcd4d52581ad68877793199fb903",
+      "targets": ["linux-arm64"]
+    },
+    {
+      "name": "node-v24.18.1-linux-arm64.tar.gz",
+      "url": "https://nodejs.org/dist/v24.18.1/node-v24.18.1-linux-arm64.tar.gz",
+      "sha256": "df224555a083b918e46260cc969838501b9f9a87140c1195e5b9597b56d5dae2",
+      "targets": ["linux-arm64"]
+    }
+  ],
+  "generatedFiles": [
+    {
+      "name": "npm-tools-node-gyp-10.3.1.zip",
+      "sha256": "edcee800543a70fac9c3f223e04934109621a57e631e228dcd2ad29cee1ab389",
+      "targets": ["common"]
     }
   ]
 }

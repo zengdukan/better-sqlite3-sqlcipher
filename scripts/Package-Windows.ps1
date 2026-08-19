@@ -30,9 +30,11 @@ Copy-Item -LiteralPath (Join-Path $build 'src\openssl\LICENSE.txt') -Destination
 $clPath = (Get-Command cl.exe).Source
 $clVersion = (Get-Item -LiteralPath $clPath).VersionInfo.FileVersion
 $buildManifest = [ordered]@{
-    schemaVersion = 1
+    schemaVersion = 2
     package = "$($versions.packageName)@$($versions.packageVersion)"
-    target = 'electron-v42.9.3-win32-x64'
+    target = "electron-v$($versions.electronVersion)-win32-x64"
+    platform = 'win32'
+    arch = 'x64'
     napi = $versions.napiVersion
     sources = [ordered]@{
         betterSqlite3 = $versions.betterSqlite3Version
@@ -55,20 +57,23 @@ $buildManifest = [ordered]@{
 }
 $manifestJson = $buildManifest | ConvertTo-Json -Depth 8
 $manifestJson | Set-Content -LiteralPath (Join-Path $better 'BUILD-MANIFEST.json') -Encoding utf8
-$manifestJson | Set-Content -LiteralPath (Join-Path $artifacts 'BUILD-MANIFEST.json') -Encoding utf8
+$manifestJson | Set-Content -LiteralPath (Join-Path $artifacts 'BUILD-MANIFEST-win32-x64.json') -Encoding utf8
 
-$packagePath = Join-Path $better 'package.json'
-$package = Get-Content -LiteralPath $packagePath -Raw | ConvertFrom-Json
-$package.files = @('lib/**', 'prebuilds/win32-x64.node', 'BUILD-MANIFEST.json', 'THIRD_PARTY_NOTICES.md', 'licenses/**')
-$package | Add-Member -MemberType NoteProperty -Name os -Value @('win32') -Force
-$package | Add-Member -MemberType NoteProperty -Name cpu -Value @('x64') -Force
-$package | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $packagePath -Encoding utf8
+$node = Join-Path $nodeHome 'node.exe'
+Invoke-Checked -FilePath $node -ArgumentList @(
+    (Join-Path $PSScriptRoot 'Configure-Package.js'),
+    $better,
+    (Join-Path $root 'config\versions.json')
+)
 
 $dependencyOutput = & $dumpbin /dependents (Join-Path $better 'prebuilds\win32-x64.node') 2>&1
 if ($LASTEXITCODE -ne 0) { throw 'dumpbin dependency inspection failed.' }
-$dependencyOutput | Set-Content -LiteralPath (Join-Path $artifacts 'dumpbin-dependents.txt') -Encoding utf8
+$dependencyOutput | Set-Content -LiteralPath (Join-Path $artifacts 'native-dependencies-win32-x64.txt') -Encoding utf8
 if (($dependencyOutput | Out-String) -match '(?i)(libcrypto|libssl)[^\s]*\.dll') {
     throw 'The native addon unexpectedly depends on an OpenSSL DLL.'
+}
+if (($dependencyOutput | Out-String) -match '(?i)(vcruntime|msvcp|ucrtbase)[^\s]*\.dll') {
+    throw 'The native addon unexpectedly depends on a dynamic Visual C++ runtime.'
 }
 
 Invoke-Checked -FilePath $npm -WorkingDirectory $better -ArgumentList @('pack', '--ignore-scripts', '--offline', '--no-audit', '--pack-destination', $dist)

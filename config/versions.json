@@ -1,5 +1,5 @@
 {
-  "packageName": "better-sqlite3-sqlcipher",
+  "packageName": "@notera/sqlcipher",
   "packageVersion": "13.0.3-sqlcipher.4.17.0",
   "betterSqlite3Version": "13.0.3",
   "sqlcipherVersion": "4.17.0",
@@ -10,6 +10,13 @@
   "nodeAddonApiVersion": "8.9.2",
   "perlVersion": "5.42.2.1",
   "napiVersion": 10,
-  "platform": "win32",
-  "arch": "x64"
+  "macosDeploymentTarget": "12.0",
+  "glibcMaximum": "2.31",
+  "targets": [
+    "win32-x64",
+    "darwin-x64",
+    "darwin-arm64",
+    "linux-x64",
+    "linux-arm64"
+  ]
 }

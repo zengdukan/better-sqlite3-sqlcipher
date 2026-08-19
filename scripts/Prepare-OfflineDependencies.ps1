@@ -5,19 +5,34 @@ param([switch]$Force)
 
 $root = Get-RepoRoot
 $versions = Get-Versions
-$lock = Get-Content -LiteralPath (Join-Path $root 'config\offline-inputs.json') -Raw | ConvertFrom-Json
-$offline = Join-Path $root 'third_party\offline'
+$lock = Get-Content -LiteralPath (Join-Path $root 'config/offline-inputs.json') -Raw | ConvertFrom-Json
+if ($lock.schemaVersion -ne 2) { throw 'config/offline-inputs.json must use schemaVersion 2.' }
+$offline = Join-Path $root 'third_party/offline'
 $ProgressPreference = 'SilentlyContinue'
 New-Item -ItemType Directory -Force -Path $offline | Out-Null
 
-# Clean interrupted downloads and obsolete files from older dependency layouts.
-foreach ($obsolete in @(
-    'Locale-Maketext-Guts.pm',
-    'Locale-Maketext-GutsLoader.pm',
-    'Locale-Maketext-Simple.pm',
-    'Locale-Maketext.pm'
-)) {
-    Remove-Item -LiteralPath (Join-Path $offline $obsolete) -Force -ErrorAction SilentlyContinue
+function Receive-LockedFile {
+    param(
+        [Parameter(Mandatory = $true)][string]$Uri,
+        [Parameter(Mandatory = $true)][string]$Destination,
+        [Parameter(Mandatory = $true)][string]$Sha256
+    )
+    $partial = "$Destination.partial"
+    for ($attempt = 1; $attempt -le 5; $attempt++) {
+        try {
+            Remove-Item -LiteralPath $partial -Force -ErrorAction SilentlyContinue
+            Invoke-WebRequest -UseBasicParsing -Uri $Uri -OutFile $partial -TimeoutSec 600
+            Assert-Sha256 -Path $partial -Expected $Sha256
+            Move-Item -LiteralPath $partial -Destination $Destination -Force
+            return
+        }
+        catch {
+            Remove-Item -LiteralPath $partial -Force -ErrorAction SilentlyContinue
+            if ($attempt -eq 5) { throw }
+            Write-Warning "Download attempt $attempt failed for $Uri. Retrying in 5 seconds. $($_.Exception.Message)"
+            Start-Sleep -Seconds 5
+        }
+    }
 }
 
 foreach ($item in $lock.files) {
@@ -32,17 +47,23 @@ foreach ($item in $lock.files) {
     }
     if (-not $valid) {
         Write-Host "Downloading $($item.url)"
-        $partial = "$destination.partial"
-        Remove-Item -LiteralPath $partial -Force -ErrorAction SilentlyContinue
-        Invoke-WebRequest -UseBasicParsing -Uri $item.url -OutFile $partial
-        Assert-Sha256 -Path $partial -Expected $item.sha256
-        Move-Item -LiteralPath $partial -Destination $destination -Force
+        Receive-LockedFile -Uri $item.url -Destination $destination -Sha256 $item.sha256
     }
     Remove-Item -LiteralPath "$destination.partial" -Force -ErrorAction SilentlyContinue
 }
 
-$toolsArchive = Join-Path $offline "npm-tools-node-gyp-$($versions.nodeGypVersion).zip"
-if ($Force -or -not (Test-Path -LiteralPath $toolsArchive)) {
+$toolsItem = @($lock.generatedFiles | Where-Object { $_.name -eq "npm-tools-node-gyp-$($versions.nodeGypVersion).zip" })
+if ($toolsItem.Count -ne 1) { throw 'The generated npm tools lock entry is missing.' }
+$toolsArchive = Join-Path $offline $toolsItem[0].name
+$toolsValid = $false
+if (Test-Path -LiteralPath $toolsArchive) {
+    try {
+        Assert-Sha256 -Path $toolsArchive -Expected $toolsItem[0].sha256
+        $toolsValid = $true
+    }
+    catch { Write-Warning $_ }
+}
+if (-not $toolsValid) {
     $work = Join-Path $offline 'npm-tools-work'
     Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force -Path $work | Out-Null
@@ -64,24 +85,25 @@ if ($Force -or -not (Test-Path -LiteralPath $toolsArchive)) {
 
     Compress-Archive -Path (Join-Path $tools '*') -DestinationPath $toolsArchive -CompressionLevel Optimal -Force
     Remove-Item -LiteralPath $work -Recurse -Force
+    Assert-Sha256 -Path $toolsArchive -Expected $toolsItem[0].sha256
 }
 
 $manifestFiles = @()
-foreach ($item in $lock.files) {
-    $manifestFiles += [ordered]@{ name = $item.name; sha256 = $item.sha256 }
-}
-$manifestFiles += [ordered]@{
-    name = [IO.Path]::GetFileName($toolsArchive)
-    sha256 = (Get-FileHash -LiteralPath $toolsArchive -Algorithm SHA256).Hash.ToLowerInvariant()
+foreach ($item in @($lock.files) + @($lock.generatedFiles)) {
+    $manifestFiles += [ordered]@{
+        name = $item.name
+        sha256 = $item.sha256
+        targets = @($item.targets)
+    }
 }
 $manifest = [ordered]@{
-    schemaVersion = 1
+    schemaVersion = 2
     generatedAtUtc = [DateTime]::UtcNow.ToString('o')
     electronVersion = $versions.electronVersion
     nodeVersion = $versions.nodeVersion
     files = $manifestFiles
 }
-$manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $offline 'manifest.json') -Encoding utf8
+$manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $offline 'manifest.json') -Encoding utf8
 
-& (Join-Path $PSScriptRoot 'Verify-OfflineDependencies.ps1')
+& (Join-Path $PSScriptRoot 'Verify-OfflineDependencies.ps1') -All
 Write-Host "Offline inputs are ready in $offline"

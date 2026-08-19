@@ -8,7 +8,7 @@ $versions = Get-Versions
 $build = Join-Path $root 'build'
 $dist = Join-Path $root 'dist'
 $appDir = Join-Path $build 'electron-smoke-app'
-$report = Join-Path $root 'artifacts\electron-smoke-report.json'
+$report = Join-Path $root 'artifacts\electron-smoke-report-win32-x64.json'
 $tgz = Get-ChildItem -LiteralPath $dist -Filter '*.tgz' | Select-Object -First 1
 if (-not $tgz) { throw 'Package tgz is missing. Run Package-Windows.ps1 first.' }
 
@@ -34,8 +34,8 @@ if (-not (Test-Path -LiteralPath $electron)) { throw 'Offline Electron runtime i
 $env:SQLCIPHER_TEST_REPORT = $report
 $env:ELECTRON_DISABLE_SECURITY_WARNINGS = 'true'
 Remove-Item -LiteralPath $report -Force -ErrorAction SilentlyContinue
-$stdout = Join-Path $root 'artifacts\electron-stdout.log'
-$stderr = Join-Path $root 'artifacts\electron-stderr.log'
+$stdout = Join-Path $root 'artifacts\electron-stdout-win32-x64.log'
+$stderr = Join-Path $root 'artifacts\electron-stderr-win32-x64.log'
 Remove-Item -LiteralPath $stdout, $stderr -Force -ErrorAction SilentlyContinue
 $previousRunAsNode = [Environment]::GetEnvironmentVariable('ELECTRON_RUN_AS_NODE', 'Process')
 [Environment]::SetEnvironmentVariable('ELECTRON_RUN_AS_NODE', $null, 'Process')
@@ -52,7 +52,15 @@ if ($process.ExitCode -ne 0) {
 }
 if (-not (Test-Path -LiteralPath $report)) { throw 'Electron smoke test did not produce its report.' }
 $result = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
-if (-not $result.ok -or $result.electron -ne $versions.electronVersion -or $result.cipherProvider -ne 'openssl') {
+if (
+    -not $result.ok -or
+    $result.electron -ne $versions.electronVersion -or
+    $result.node -ne $versions.nodeVersion -or
+    [int]$result.napi -ne [int]$versions.napiVersion -or
+    $result.platform -ne 'win32' -or
+    $result.arch -ne 'x64' -or
+    $result.cipherProvider -ne 'openssl'
+) {
     throw 'Electron smoke test report contains unexpected values.'
 }
 Write-Host (Get-Content -LiteralPath $report -Raw)

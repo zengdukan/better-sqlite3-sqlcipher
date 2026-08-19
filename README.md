@@ -1,51 +1,58 @@
-# better-sqlite3 + SQLCipher for Electron
+# @notera/sqlcipher for Electron
 
-This repository builds a Windows x64 Electron native package from the source archives in `third_party/`.
+This repository builds `@notera/sqlcipher`, a better-sqlite3 native addon with statically linked SQLCipher and OpenSSL for Electron.
 
 ## Locked target
 
-- Package: `better-sqlite3-sqlcipher@13.0.3-sqlcipher.4.17.0`
+- Package: `@notera/sqlcipher@13.0.3-sqlcipher.4.17.0`
 - Electron: 42.9.3
 - Node embedded in Electron: 24.18.1
+- N-API: 10
 - SQLCipher: 4.17.0
-- OpenSSL: 3.5.7, statically linked, assembly disabled
-- MSVC runtime: statically linked (`/MT`) consistently across addon, SQLCipher, and OpenSSL
-- Platform: Windows x64
+- OpenSSL: 3.5.7, statically linked with assembly disabled
+- Targets: Windows x64, macOS x64/arm64, Linux glibc x64/arm64
+- macOS deployment target: 12.0
+- Linux GLIBC symbol ceiling: 2.31
 
-## One-time online preparation
+The npm package has no runtime npm dependencies and contains these native files:
 
-Run this on Windows before the first offline build:
+```text
+prebuilds/win32-x64.node
+prebuilds/darwin-x64.node
+prebuilds/darwin-arm64.node
+prebuilds/linux-x64.node
+prebuilds/linux-arm64.node
+```
+
+Windows ARM64 and Linux musl are not supported.
+
+## Offline inputs
+
+Source, Electron, Node, and JavaScript build-tool inputs are locked by SHA-256. Large binary inputs live in Git LFS. To refresh every platform input, run on Windows:
 
 ```powershell
 ./scripts/Prepare-OfflineDependencies.ps1
 ```
 
-It downloads locked Electron headers/runtime and Node, builds a self-contained node-gyp/node-addon-api tool archive, verifies upstream SHA-256 values, and writes `third_party/offline/manifest.json`. Large archives are configured for Git LFS.
+Review `config/offline-inputs.json`, `third_party/offline/manifest.json`, and the resulting LFS changes before committing. CI pulls only the common inputs and files required by its matrix target.
 
-## Offline build
+## GitHub Actions build
 
-Requirements already present on the machine or GitHub runner:
+`.github/workflows/build-multiplatform.yml` is the supported build interface. Five native jobs compile and test on their target architectures, and a final job assembles one npm tgz. Linux compilation runs in digest-pinned manylinux containers; the Electron smoke test runs on the native GitHub runner.
 
-- Visual Studio 2019 or 2022 with x64 C++ tools and a Windows SDK
-- Visual Studio-compatible Perl is supplied as a locked Strawberry Perl Portable offline input
-- PowerShell 5.1 or newer
+Each native test verifies encrypted database operations, invalid keys, rekey, FTS5, JSON, backup behavior, SQLCipher/OpenSSL versions, Electron/Node/N-API versions, and the exact platform architecture. Dependency reports also reject dynamic OpenSSL; Linux additionally rejects dynamic libstdc++/libgcc and GLIBC symbols newer than 2.31.
 
-Run:
+The workflow runs for relevant pull requests and pushes, manual dispatches, and version tags. A release tag must be:
 
-```powershell
-./scripts/Build-All.ps1 -Rebuild
+```text
+v13.0.3-sqlcipher.4.17.0
 ```
 
-The build scripts validate all offline inputs before extracting or compiling anything. Outputs are written to `dist/` and verification reports to `artifacts/`.
+Tag builds exercise `npm publish --dry-run --tag electron42`; they do not publish or require npm credentials. To enable publishing later, configure npm Trusted Publishing for `@notera/sqlcipher`, grant the workflow OIDC permission, and replace the dry run with the real publish command using the `electron42` dist-tag.
 
-The final npm package has no runtime npm dependencies and contains only `prebuilds/win32-x64.node`. It is officially supported only in Electron 42.9.3 on Windows x64.
+## Outputs
 
-## Individual stages
-
-```powershell
-./scripts/Verify-OfflineDependencies.ps1
-./scripts/Prepare-Sources.ps1 -Clean
-./scripts/Build-Windows.ps1 -Rebuild
-./scripts/Package-Windows.ps1
-./scripts/Test-Electron.ps1
-```
+- `dist/*.tgz`: five-platform npm package
+- `dist/SHA256SUMS`: package digest
+- `artifacts/BUILD-MANIFEST.json`: aggregate build manifest
+- Per-target Actions artifacts: native binary, build manifest, dependency report, Electron smoke report and logs

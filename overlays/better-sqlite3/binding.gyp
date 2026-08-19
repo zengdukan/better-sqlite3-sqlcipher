@@ -13,6 +13,7 @@
           'sources': ['src/better_sqlite3.cpp'],
           'include_dirs': ["<!@(node -p \"require('node-addon-api').include\")"],
           'defines': ['NAPI_VERSION=10', 'NAPI_DISABLE_CPP_EXCEPTIONS', 'NODE_API_SWALLOW_UNTHROWABLE_EXCEPTIONS'],
+          'libraries': ['<(openssl_lib)'],
           'cflags_cc': ['-std=c++20', '-fvisibility=hidden', '-fvisibility-inlines-hidden', '-flto'],
           'ldflags': ['-flto'],
           'xcode_settings': {
@@ -25,6 +26,7 @@
             'VCCLCompilerTool': {
               'AdditionalOptions': ['/std:c++20'],
               'WholeProgramOptimization': 'true',
+              'RuntimeLibrary': 0,
             },
             'VCLinkerTool': {
               'LinkTimeCodeGeneration': 1,
@@ -32,12 +34,17 @@
           },
           'conditions': [
             ['OS=="linux"', {
-              'ldflags': ['-flto', '-Wl,-Bsymbolic', '-Wl,--exclude-libs,ALL'],
+              'ldflags': [
+                '-flto',
+                '-static-libstdc++',
+                '-static-libgcc',
+                '-Wl,-Bsymbolic',
+                '-Wl,--exclude-libs,ALL',
+              ],
               'libraries': ['-ldl'],
             }],
             ['OS=="win"', {
               'libraries': [
-                '<(openssl_lib)',
                 'advapi32.lib',
                 'bcrypt.lib',
                 'crypt32.lib',
@@ -65,4 +72,3 @@
     },
   ],
 }
-
