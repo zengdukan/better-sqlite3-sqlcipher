@@ -30,6 +30,7 @@ tar -xf "$repo/third_party/better-sqlite3-$better_version.tgz" -C "$src"
 mv "$src/package" "$src/better-sqlite3"
 tar -xf "$repo/third_party/sqlcipher-$sqlcipher_version.tar.gz" -C "$src"
 mv "$src/sqlcipher-$sqlcipher_version" "$src/sqlcipher"
+python3 "$repo/scripts/Normalize-LineEndings.py" "$src/sqlcipher"
 tar -xf "$repo/third_party/openssl-$openssl_version.tar.gz" -C "$src"
 mv "$src/openssl-$openssl_version" "$src/openssl"
 
