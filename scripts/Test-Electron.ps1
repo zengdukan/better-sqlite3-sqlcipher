@@ -31,6 +31,16 @@ Invoke-Checked -FilePath $npm -WorkingDirectory $appDir -ArgumentList @(
 
 $electron = Join-Path $build "tools\electron-v$($versions.electronVersion)-win32-x64\electron.exe"
 if (-not (Test-Path -LiteralPath $electron)) { throw 'Offline Electron runtime is missing.' }
+if ($env:GITHUB_ACTIONS -eq 'true') {
+    # Electron 42.9.3 aborts in its embedded Node startup-snapshot path on the
+    # windows-2022 runner. This supported fuse selects a byte-identical copy of
+    # the stock V8 snapshot and makes Electron bootstrap Node from source. The
+    # runtime is test-only and is never included in the npm package.
+    Invoke-Checked -FilePath (Join-Path $nodeHome 'node.exe') -ArgumentList @(
+        (Join-Path $PSScriptRoot 'Enable-ElectronBrowserSnapshot.js'),
+        (Split-Path -Parent $electron)
+    )
+}
 $env:SQLCIPHER_TEST_REPORT = $report
 $env:ELECTRON_DISABLE_SECURITY_WARNINGS = 'true'
 Remove-Item -LiteralPath $report -Force -ErrorAction SilentlyContinue
