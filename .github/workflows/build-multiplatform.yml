@@ -11,6 +11,8 @@ on:
       - "test/**"
       - "third_party/**"
   push:
+    branches:
+      - "master"
     tags:
       - "v*"
     paths:
