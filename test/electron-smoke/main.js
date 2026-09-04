@@ -8,9 +8,9 @@ const os = require('node:os');
 const path = require('node:path');
 
 async function run() {
-	const Database = require('@notera/sqlcipher');
+	const Database = require('notera-sqlcipher');
 	const target = `${process.platform}-${process.arch}`;
-	const PlatformDatabase = require(`@notera/sqlcipher/${target}`);
+	const PlatformDatabase = require(`notera-sqlcipher/${target}`);
 	assert.equal(typeof PlatformDatabase, 'function');
 	const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'sqlcipher-electron-'));
 	const databasePath = path.join(temp, 'encrypted.db');

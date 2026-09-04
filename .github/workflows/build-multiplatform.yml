@@ -1,4 +1,4 @@
-name: Build @notera/sqlcipher for Electron
+name: Build notera-sqlcipher for Electron
 
 on:
   workflow_dispatch:
@@ -24,7 +24,7 @@ on:
       - "third_party/**"
 
 permissions:
-  contents: read
+  contents: write
 
 env:
   NO_UPDATE_NOTIFIER: "1"
@@ -168,10 +168,26 @@ jobs:
         shell: pwsh
         run: ./scripts/Assemble-Package.ps1 -NativeArtifacts ./native-artifacts
 
-      - name: Exercise npm publish command
+      - name: Configure npm authentication
         if: startsWith(github.ref, 'refs/tags/')
         shell: bash
-        run: ./build/assembly/tools/node-v24.18.1-linux-x64/bin/npm publish ./dist/*.tgz --dry-run --tag electron42
+        run: echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Publish to npm
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: ./build/assembly/tools/node-v24.18.1-linux-x64/bin/npm publish ./dist/*.tgz
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.tgz
+          generate_release_notes: true
 
       - name: Upload package and verification reports
         uses: actions/upload-artifact@v4

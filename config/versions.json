@@ -1,6 +1,6 @@
 {
-  "packageName": "@notera/sqlcipher",
-  "packageVersion": "13.0.3-sqlcipher.4.17.0",
+  "packageName": "notera-sqlcipher",
+  "packageVersion": "1.0.0",
   "betterSqlite3Version": "13.0.3",
   "sqlcipherVersion": "4.17.0",
   "opensslVersion": "3.5.7",

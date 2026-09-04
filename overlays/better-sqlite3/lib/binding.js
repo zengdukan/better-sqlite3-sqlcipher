@@ -27,7 +27,7 @@ function getBinding(nativeBinding) {
 	if (fs.existsSync(filename)) return DEFAULT_ADDON = require(filename);
 
 	throw new Error(
-		`No @notera/sqlcipher native binding is available for ${process.platform}-${process.arch}. ` +
+		`No notera-sqlcipher native binding is available for ${process.platform}-${process.arch}. ` +
 		'Version 13.0.3-sqlcipher.4.17.0 supports Electron 42.9.3 on ' +
 		Array.from(PREBUILD_TARGETS).join(', ') + '.'
 	);

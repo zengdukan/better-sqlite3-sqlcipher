@@ -1,10 +1,10 @@
-# @notera/sqlcipher for Electron
+# notera-sqlcipher for Electron
 
-This repository builds `@notera/sqlcipher`, a better-sqlite3 native addon with statically linked SQLCipher and OpenSSL for Electron.
+This repository builds `notera-sqlcipher`, a better-sqlite3 native addon with statically linked SQLCipher and OpenSSL for Electron.
 
 ## Locked target
 
-- Package: `@notera/sqlcipher@13.0.3-sqlcipher.4.17.0`
+- Package: `notera-sqlcipher@1.0.0`
 - Electron: 42.9.3
 - Node embedded in Electron: 24.18.1
 - N-API: 10
@@ -50,7 +50,7 @@ The workflow runs for relevant pull requests and pushes, manual dispatches, and 
 v13.0.3-sqlcipher.4.17.0
 ```
 
-Tag builds exercise `npm publish --dry-run --tag electron42`; they do not publish or require npm credentials. To enable publishing later, configure npm Trusted Publishing for `@notera/sqlcipher`, grant the workflow OIDC permission, and replace the dry run with the real publish command using the `electron42` dist-tag.
+Tag builds publish to npm automatically. The workflow uses `NPM_TOKEN` secret for authentication and publishes with `--access public`.
 
 ## Outputs
 
